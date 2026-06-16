@@ -27,7 +27,7 @@ An automated data analysis tool that reads multi-sheet Excel files, processes th
 
 1. **Clone the repository**:
    ```bash
-   git clone <repository_url>
+   git clone https://github.com/CODExGAMERZ/excel-to-word-report-generator
    cd data
    ```
 
