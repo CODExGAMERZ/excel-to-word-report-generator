@@ -13,6 +13,7 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import numpy as np
 
+# Styling configuration
 plt.rcParams['font.family'] = 'sans-serif'
 plt.rcParams['font.sans-serif'] = ['Segoe UI', 'Arial', 'Calibri', 'DejaVu Sans']
 plt.rcParams['text.color'] = '#334155'
@@ -35,12 +36,10 @@ PANEL_BG = "f1f5f9"
 
 MAX_CHART_COLS = 12
 MAX_TABLE_COLS = 8
-CHART_PALETTE = ['#1e3a8a', '#0d9488', '#f59e0b', '#334155', '#4f46e5', '#db2777']
-
+CHART_PALETTE = ['#0f766e', '#1e3a8a', '#f59e0b', '#4f46e5', '#db2777', '#0d9488', '#334155']
 
 def _xml(s):
     return parse_xml(s)
-
 
 def _cell_bg(cell, c):
     tcPr = cell._tc.get_or_add_tcPr()
@@ -48,7 +47,6 @@ def _cell_bg(cell, c):
     if shd is not None:
         tcPr.remove(shd)
     tcPr.append(_xml(f'<w:shd {nsdecls("w")} w:fill="{c}"/>'))
-
 
 def _cell_margins(cell, t=100, b=100, l=140, r=140):
     tcPr = cell._tc.get_or_add_tcPr()
@@ -64,7 +62,6 @@ def _cell_margins(cell, t=100, b=100, l=140, r=140):
         f'</w:tcMar>'
     ))
 
-
 def _tbl_margins(tbl, t=90, b=90, l=100, r=100):
     tblPr = tbl._tbl.tblPr
     tblCellMar = tblPr.find(qn('w:tblCellMar'))
@@ -79,7 +76,6 @@ def _tbl_margins(tbl, t=90, b=90, l=100, r=100):
         f'</w:tblCellMar>'
     ))
 
-
 def _cell_border_b(cell, c=BORDER_CLR, sz="4"):
     tcPr = cell._tc.get_or_add_tcPr()
     tcBorders = tcPr.find(qn('w:tcBorders'))
@@ -93,7 +89,6 @@ def _cell_border_b(cell, c=BORDER_CLR, sz="4"):
         f'<w:top w:val="none"/>'
         f'</w:tcBorders>'
     ))
-
 
 def _cell_borders_custom(cell, left=None):
     tcPr = cell._tc.get_or_add_tcPr()
@@ -110,13 +105,11 @@ def _cell_borders_custom(cell, left=None):
         f'<w:tcBorders {nsdecls("w")}>{"".join(parts)}</w:tcBorders>'
     ))
 
-
 def _apply_col_widths(tbl, widths):
     for row in tbl.rows:
         for i, w in enumerate(widths):
             if i < len(row.cells):
                 row.cells[i].width = Inches(w)
-
 
 def _fmt_num(val):
     if pd.isna(val):
@@ -142,11 +135,6 @@ def _fmt_num(val):
         pass
     return str(val)
 
-
-def read_excel(path):
-    return pd.read_excel(path, engine="openpyxl", sheet_name=None)
-
-
 def _add_rule(doc, color="CBD5E1", sz="6"):
     p = doc.add_paragraph()
     p.paragraph_format.space_before = Pt(8)
@@ -159,86 +147,40 @@ def _add_rule(doc, color="CBD5E1", sz="6"):
     )
     pPr.append(pBdr)
 
-
-def _add_kpi_cards(doc, nrows, n_numeric, n_categorical):
-    tbl = doc.add_table(rows=1, cols=3)
-    tbl.style = 'Normal Table'
-    tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
-    
-    widths = [2.16, 2.16, 2.16]
-    cards_data = [
-        (str(nrows), "Total Observations"),
-        (str(n_numeric), "Numeric Metrics"),
-        (str(n_categorical), "Categorical Attributes")
-    ]
-    
-    for i, (val, label) in enumerate(cards_data):
-        cell = tbl.rows[0].cells[i]
-        _cell_bg(cell, PANEL_BG)
-        _cell_borders_custom(cell, left=("single", "18", "0f766e"))
-        _cell_margins(cell, 100, 100, 140, 140)
-        
-        p1 = cell.paragraphs[0]
-        p1.paragraph_format.space_before = Pt(0)
-        p1.paragraph_format.space_after = Pt(2)
-        r1 = p1.add_run(val)
-        r1.font.bold = True
-        r1.font.size = Pt(16)
-        r1.font.color.rgb = ACCENT
-        
-        p2 = cell.add_paragraph()
-        p2.paragraph_format.space_before = Pt(0)
-        p2.paragraph_format.space_after = Pt(0)
-        r2 = p2.add_run(label)
-        r2.font.size = Pt(8.5)
-        r2.font.color.rgb = DARK
-        
-    _apply_col_widths(tbl, widths)
-    doc.add_paragraph().paragraph_format.space_before = Pt(6)
-
-
-def _add_cover_page(doc, source_name, total_sheets, total_rows, total_cols, now):
+def _add_cover_page(doc, title, subtitle, source_name, metadata_list, now):
     doc.sections[0].different_first_page_header_footer = True
     
     p = doc.paragraphs[0] if doc.paragraphs else doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.LEFT
-    p.paragraph_format.space_before = Pt(120)
+    p.paragraph_format.space_before = Pt(100)
     p.paragraph_format.space_after = Pt(8)
     
-    r_title = p.add_run("Executive Statistical Summary")
-    r_title.font.size = Pt(32)
+    r_title = p.add_run(title)
+    r_title.font.size = Pt(28)
     r_title.font.bold = True
     r_title.font.color.rgb = NAVY
     
     p_sub = doc.add_paragraph()
     p_sub.paragraph_format.space_before = Pt(4)
     p_sub.paragraph_format.space_after = Pt(24)
-    r_sub = p_sub.add_run("Automated Data Analysis and Dataset Profiling")
-    r_sub.font.size = Pt(14)
+    r_sub = p_sub.add_run(subtitle)
+    r_sub.font.size = Pt(13)
     r_sub.font.color.rgb = ACCENT
     
-    _add_rule(doc, color="0f766e", sz="18")
+    _add_rule(doc, color="0f766e", sz="16")
     
     p_spacer = doc.add_paragraph()
-    p_spacer.paragraph_format.space_before = Pt(40)
+    p_spacer.paragraph_format.space_before = Pt(30)
     
     p_meta = doc.add_paragraph()
     p_meta.paragraph_format.space_before = Pt(0)
     p_meta.paragraph_format.space_after = Pt(6)
-    r_meta_lbl = p_meta.add_run("DATASET PROFILE")
+    r_meta_lbl = p_meta.add_run("REPORT METADATA")
     r_meta_lbl.font.bold = True
-    r_meta_lbl.font.size = Pt(10)
+    r_meta_lbl.font.size = Pt(9.5)
     r_meta_lbl.font.color.rgb = NAVY
     
-    metadata = [
-        f"Source File: {source_name}",
-        f"Generated On: {now.strftime('%d %B %Y at %H:%M')}",
-        f"Total Worksheets: {total_sheets}",
-        f"Aggregate Observations: {total_rows:,}",
-        f"Aggregate Variables: {total_cols}"
-    ]
-    
-    for item in metadata:
+    for item in metadata_list:
         p_item = doc.add_paragraph()
         p_item.paragraph_format.space_before = Pt(2)
         p_item.paragraph_format.space_after = Pt(2)
@@ -248,7 +190,6 @@ def _add_cover_page(doc, source_name, total_sheets, total_rows, total_cols, now)
         
     doc.add_page_break()
 
-
 def _add_xml_field(run, field_name):
     fldChar1 = parse_xml(f'<w:fldChar {nsdecls("w")} w:fldCharType="begin"/>')
     instrText = parse_xml(f'<w:instrText {nsdecls("w")} xml:space="preserve"> {field_name} </w:instrText>')
@@ -256,8 +197,7 @@ def _add_xml_field(run, field_name):
     fldChar3 = parse_xml(f'<w:fldChar {nsdecls("w")} w:fldCharType="end"/>')
     run._r.extend([fldChar1, instrText, fldChar2, fldChar3])
 
-
-def _add_page_number_footer(section, source_name, now):
+def _add_page_number_footer(section, doc_title, now):
     footer = section.footer
     p = footer.paragraphs[0] if footer.paragraphs else footer.add_paragraph()
     p.text = ""
@@ -272,7 +212,7 @@ def _add_page_number_footer(section, source_name, now):
     
     p_left = tbl.rows[0].cells[0].paragraphs[0]
     p_left.alignment = WD_ALIGN_PARAGRAPH.LEFT
-    r_left = p_left.add_run(f"{source_name} \u2502 {now.strftime('%d %B %Y')}")
+    r_left = p_left.add_run(f"{doc_title} \u2502 {now.strftime('%d %B %Y')}")
     r_left.font.size = Pt(8)
     r_left.font.color.rgb = MID
     r_left.font.name = 'Segoe UI'
@@ -303,21 +243,19 @@ def _add_page_number_footer(section, source_name, now):
     
     _apply_col_widths(tbl, widths)
 
-
 def _section_head(doc, number, title):
     p = doc.add_paragraph()
     p.paragraph_format.space_before = Pt(22)
     p.paragraph_format.space_after = Pt(4)
     p.paragraph_format.keep_with_next = True
     nr = p.add_run(f"{number}  ")
-    nr.font.size = Pt(18)
+    nr.font.size = Pt(16)
     nr.font.bold = True
     nr.font.color.rgb = ACCENT
     tr = p.add_run(title)
-    tr.font.size = Pt(14)
+    tr.font.size = Pt(13)
     tr.font.bold = True
     tr.font.color.rgb = NAVY
-
 
 def _sub_head(doc, title):
     p = doc.add_paragraph()
@@ -329,7 +267,6 @@ def _sub_head(doc, title):
     r.font.bold = True
     r.font.color.rgb = NAVY
 
-
 def _body(doc, text):
     p = doc.add_paragraph(text)
     p.paragraph_format.space_before = Pt(2)
@@ -338,28 +275,94 @@ def _body(doc, text):
         r.font.size = Pt(9.5)
         r.font.color.rgb = MID
 
+def _add_figure(doc, path, caption):
+    if not Path(path).exists():
+        return
+    try:
+        p = doc.add_paragraph()
+        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p.add_run().add_picture(str(path), width=Inches(5.4))
+        cp = doc.add_paragraph()
+        cp.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        cp.paragraph_format.space_before = Pt(3)
+        cp.paragraph_format.space_after = Pt(14)
+        cr = cp.add_run(caption)
+        cr.font.italic = True
+        cr.font.size = Pt(8.5)
+        cr.font.color.rgb = MID
+    except Exception as e:
+        print(f"Warning: Failed to insert graphic {path}: {e}")
 
-def _build_stats_table(doc, stats_df, max_cols=MAX_TABLE_COLS):
-    orig_cols = len(stats_df.columns)
+# --- Standard KPI and Table Builders ---
+
+def _add_kpi_cards(doc, nrows, n_numeric, n_categorical):
+    tbl = doc.add_table(rows=1, cols=3)
+    tbl.style = 'Normal Table'
+    tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
+    widths = [2.16, 2.16, 2.16]
+    cards_data = [
+        (str(nrows), "Total Observations"),
+        (str(n_numeric), "Numerical Metrics"),
+        (str(n_categorical), "Categorical Attributes")
+    ]
+    for i, (val, label) in enumerate(cards_data):
+        cell = tbl.rows[0].cells[i]
+        _cell_bg(cell, PANEL_BG)
+        _cell_borders_custom(cell, left=("single", "18", "0f766e"))
+        _cell_margins(cell, 100, 100, 140, 140)
+        
+        p1 = cell.paragraphs[0]
+        p1.paragraph_format.space_before = Pt(0)
+        p1.paragraph_format.space_after = Pt(2)
+        r1 = p1.add_run(val)
+        r1.font.bold = True
+        r1.font.size = Pt(16)
+        r1.font.color.rgb = ACCENT
+        
+        p2 = cell.add_paragraph()
+        p2.paragraph_format.space_before = Pt(0)
+        p2.paragraph_format.space_after = Pt(0)
+        r2 = p2.add_run(label)
+        r2.font.size = Pt(8.5)
+        r2.font.color.rgb = DARK
+        
+    _apply_col_widths(tbl, widths)
+    doc.add_paragraph().paragraph_format.space_before = Pt(6)
+
+def _build_generic_table(doc, df, is_summary=False, max_cols=MAX_TABLE_COLS, max_rows=50):
+    orig_rows, orig_cols = df.shape
     if orig_cols > max_cols:
-        stats_df = stats_df.iloc[:, :max_cols]
-        truncated = True
+        df = df.iloc[:, :max_cols]
+        col_truncated = True
     else:
-        truncated = False
+        col_truncated = False
 
-    ncols = len(stats_df.columns)
-    nrows = len(stats_df)
+    row_truncated = False
+    if orig_rows > max_rows:
+        df = df.iloc[:max_rows, :]
+        row_truncated = True
+
+    ncols = len(df.columns)
+    nrows = len(df)
     
     widths = [1.7] + [4.8 / ncols] * ncols
     font_sz = Pt(8) if ncols > 7 else Pt(8.5) if ncols > 4 else Pt(9)
 
-    tbl = doc.add_table(rows=1 + nrows, cols=ncols + 1)
+    # Offset if index is included
+    idx_offset = 1 if df.index.name or not isinstance(df.index, pd.RangeIndex) else 0
+
+    tbl = doc.add_table(rows=1 + nrows, cols=ncols + idx_offset)
     tbl.style = 'Normal Table'
     tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
     tbl.autofit = True
     _tbl_margins(tbl, 100, 100, 140, 140)
 
-    headers = ["Metric"] + [str(c) for c in stats_df.columns]
+    # Write Headers
+    headers = []
+    if idx_offset:
+        headers.append(df.index.name if df.index.name else "Index")
+    headers.extend([str(c) for c in df.columns])
+
     for ci, h in enumerate(headers):
         cell = tbl.rows[0].cells[ci]
         _cell_bg(cell, HDR_BG)
@@ -372,129 +375,62 @@ def _build_stats_table(doc, stats_df, max_cols=MAX_TABLE_COLS):
             r.font.size = font_sz
             r.font.color.rgb = WHITE
 
-    stat_labels = {
-        "count": "Sample Count", "mean": "Average", "std": "Std Deviation",
-        "min": "Minimum", "25%": "25th Percentile", "50%": "Median (50th)",
-        "75%": "75th Percentile", "max": "Maximum"
-    }
-
-    for ri, idx in enumerate(stats_df.index):
+    # Write Rows
+    for ri in range(nrows):
         bg = LIGHT_BG if ri % 2 == 0 else ALT_BG
-        cell0 = tbl.rows[ri + 1].cells[0]
-        _cell_bg(cell0, bg)
-        _cell_border_b(cell0)
-        p0 = cell0.paragraphs[0]
-        p0.text = stat_labels.get(str(idx), str(idx))
-        p0.alignment = WD_ALIGN_PARAGRAPH.LEFT
-        if p0.runs:
-            r0 = p0.runs[0]
-            r0.font.bold = True
-            r0.font.size = font_sz
-            r0.font.color.rgb = DARK
+        
+        # Write index cell if needed
+        if idx_offset:
+            cell0 = tbl.rows[ri + 1].cells[0]
+            _cell_bg(cell0, bg)
+            _cell_border_b(cell0)
+            p0 = cell0.paragraphs[0]
+            p0.text = str(df.index[ri])
+            p0.alignment = WD_ALIGN_PARAGRAPH.LEFT
+            if p0.runs:
+                r0 = p0.runs[0]
+                r0.font.bold = True
+                r0.font.size = font_sz
+                r0.font.color.rgb = DARK
 
-        for ci, col in enumerate(stats_df.columns):
-            cell = tbl.rows[ri + 1].cells[ci + 1]
+        # Write data cells
+        for ci, col in enumerate(df.columns):
+            cell = tbl.rows[ri + 1].cells[ci + idx_offset]
             _cell_bg(cell, bg)
             _cell_border_b(cell)
             p = cell.paragraphs[0]
-            p.text = _fmt_num(stats_df.loc[idx, col])
-            p.alignment = WD_ALIGN_PARAGRAPH.RIGHT
-            if p.runs:
-                r = p.runs[0]
-                r.font.size = font_sz
-                r.font.color.rgb = GREEN
-
-    _apply_col_widths(tbl, widths)
-    
-    sp = doc.add_paragraph()
-    sp.paragraph_format.space_before = Pt(4)
-    sp.paragraph_format.space_after = Pt(8)
-
-    if truncated:
-        tp = doc.add_paragraph(f"Note: Showing first {max_cols} of {orig_cols} numerical columns.")
-        tp.paragraph_format.space_before = Pt(0)
-        tp.paragraph_format.space_after = Pt(8)
-        for r in tp.runs:
-            r.font.size = Pt(8)
-            r.font.italic = True
-            r.font.color.rgb = MID
-
-
-def _build_text_stats_table(doc, text_stats_df, max_cols=MAX_TABLE_COLS):
-    orig_cols = len(text_stats_df.columns)
-    if orig_cols > max_cols:
-        text_stats_df = text_stats_df.iloc[:, :max_cols]
-        truncated = True
-    else:
-        truncated = False
-
-    ncols = len(text_stats_df.columns)
-    nrows = len(text_stats_df)
-    
-    widths = [1.7] + [4.8 / ncols] * ncols
-    font_sz = Pt(8) if ncols > 7 else Pt(8.5) if ncols > 4 else Pt(9)
-
-    tbl = doc.add_table(rows=1 + nrows, cols=ncols + 1)
-    tbl.style = 'Normal Table'
-    tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
-    tbl.autofit = True
-    _tbl_margins(tbl, 100, 100, 140, 140)
-
-    headers = ["Metric"] + [str(c) for c in text_stats_df.columns]
-    for ci, h in enumerate(headers):
-        cell = tbl.rows[0].cells[ci]
-        _cell_bg(cell, HDR_BG)
-        p = cell.paragraphs[0]
-        p.text = h
-        p.alignment = WD_ALIGN_PARAGRAPH.LEFT
-        if p.runs:
-            r = p.runs[0]
-            r.font.bold = True
-            r.font.size = font_sz
-            r.font.color.rgb = WHITE
-
-    stat_labels = {
-        "count": "Observations",
-        "unique": "Unique Elements",
-        "top": "Primary Mode",
-        "freq": "Mode Frequency"
-    }
-
-    for ri, idx in enumerate(text_stats_df.index):
-        bg = LIGHT_BG if ri % 2 == 0 else ALT_BG
-        cell0 = tbl.rows[ri + 1].cells[0]
-        _cell_bg(cell0, bg)
-        _cell_border_b(cell0)
-        p0 = cell0.paragraphs[0]
-        p0.text = stat_labels.get(str(idx), str(idx))
-        p0.alignment = WD_ALIGN_PARAGRAPH.LEFT
-        if p0.runs:
-            r0 = p0.runs[0]
-            r0.font.bold = True
-            r0.font.size = font_sz
-            r0.font.color.rgb = DARK
-
-        for ci, col in enumerate(text_stats_df.columns):
-            cell = tbl.rows[ri + 1].cells[ci + 1]
-            _cell_bg(cell, bg)
-            _cell_border_b(cell)
-            p = cell.paragraphs[0]
-            val = text_stats_df.loc[idx, col]
+            val = df.iloc[ri, ci]
             p.text = _fmt_num(val)
-            p.alignment = WD_ALIGN_PARAGRAPH.RIGHT if isinstance(val, (int, float, np.number)) else WD_ALIGN_PARAGRAPH.LEFT
+            
+            # Numeric alignment right, text left
+            if isinstance(val, (int, float, np.number)):
+                p.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+            else:
+                p.alignment = WD_ALIGN_PARAGRAPH.LEFT
+
             if p.runs:
                 r = p.runs[0]
                 r.font.size = font_sz
-                r.font.color.rgb = GREEN if isinstance(val, (int, float, np.number)) else DARK
+                if isinstance(val, (int, float, np.number)):
+                    r.font.color.rgb = GREEN
+                else:
+                    r.font.color.rgb = DARK
 
-    _apply_col_widths(tbl, widths)
+    # Apply widths
+    actual_cols = ncols + idx_offset
+    col_widths = [6.5 / actual_cols] * actual_cols
+    _apply_col_widths(tbl, col_widths)
     
-    sp = doc.add_paragraph()
-    sp.paragraph_format.space_before = Pt(4)
-    sp.paragraph_format.space_after = Pt(8)
+    doc.add_paragraph().paragraph_format.space_before = Pt(4)
 
-    if truncated:
-        tp = doc.add_paragraph(f"Note: Showing first {max_cols} of {orig_cols} categorical columns.")
+    if col_truncated or row_truncated:
+        notes = []
+        if row_truncated:
+            notes.append(f"Showing first {max_rows} of {orig_rows} rows")
+        if col_truncated:
+            notes.append(f"first {max_cols} of {orig_cols} columns")
+        
+        tp = doc.add_paragraph(f"Note: Table is truncated ({', '.join(notes)}). Full dataset available in Excel.")
         tp.paragraph_format.space_before = Pt(0)
         tp.paragraph_format.space_after = Pt(8)
         for r in tp.runs:
@@ -502,25 +438,7 @@ def _build_text_stats_table(doc, text_stats_df, max_cols=MAX_TABLE_COLS):
             r.font.italic = True
             r.font.color.rgb = MID
 
-
-def _add_figure(doc, path, caption):
-    if not Path(path).exists():
-        return
-    try:
-        p = doc.add_paragraph()
-        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        p.add_run().add_picture(str(path), width=Inches(5.2))
-        cp = doc.add_paragraph()
-        cp.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        cp.paragraph_format.space_before = Pt(3)
-        cp.paragraph_format.space_after = Pt(14)
-        cr = cp.add_run(caption)
-        cr.font.italic = True
-        cr.font.size = Pt(8.5)
-        cr.font.color.rgb = MID
-    except Exception as e:
-        print(f"Warning: Failed to insert graphic {path}: {e}")
-
+# --- Standard Matplotlib Charts ---
 
 def _chart_bar_top_n(df, num_cols, label_col, output_path, n=10):
     if len(num_cols) == 0:
@@ -533,7 +451,7 @@ def _chart_bar_top_n(df, num_cols, label_col, output_path, n=10):
         labels = [str(v)[:25] for v in plot_df[label_col]]
     
     ncols = len(cols_to_plot)
-    fig, ax = plt.subplots(figsize=(6.0, max(2.5, len(labels) * 0.4)), dpi=300)
+    fig, ax = plt.subplots(figsize=(6.0, max(2.5, len(labels) * 0.45)), dpi=300)
     bar_h = 0.75 / ncols
     y_pos = np.arange(len(labels))
     
@@ -573,7 +491,6 @@ def _chart_bar_top_n(df, num_cols, label_col, output_path, n=10):
     plt.close()
     return True
 
-
 def _chart_distribution(df, num_cols, output_path):
     cols = num_cols[:6]
     n = len(cols)
@@ -596,7 +513,7 @@ def _chart_distribution(df, num_cols, output_path):
             
         axes[i].hist(vals, bins=min(20, max(5, len(vals) // 5)),
                      color=CHART_PALETTE[i % len(CHART_PALETTE)], edgecolor='white', alpha=0.9)
-        axes[i].set_title(str(col)[:25], fontsize=9, fontweight='bold', color='#0f172a')
+        axes[i].set_title(str(col)[:25], fontsize=8.5, fontweight='bold', color='#0f172a')
         
         for spine in axes[i].spines.values():
             spine.set_visible(False)
@@ -618,121 +535,309 @@ def _chart_distribution(df, num_cols, output_path):
     plt.close()
     return True
 
+# --- Specialized Linguistic Visualizations ---
+
+def _plot_linguistic_emotions(summary_df, categories, output_path):
+    """Plots a side-by-side comparison of emotion scores between categories."""
+    # Rows containing emotions start with 'NRCLex '
+    emot_mask = summary_df['Linguistic Feature'].str.startswith('NRCLex ')
+    if not emot_mask.any():
+        return False
+        
+    emot_df = summary_df[emot_mask].copy()
+    emot_df['Emotion'] = emot_df['Linguistic Feature'].str.replace('NRCLex ', '')
+    
+    # We ignore 'Positive' and 'Negative' from NRCLex to focus on primary 8 emotions
+    exclude = ['Positive', 'Negative']
+    emot_df = emot_df[~emot_df['Emotion'].isin(exclude)]
+    
+    fig, ax = plt.subplots(figsize=(6.2, 3.4), dpi=300)
+    
+    n_groups = len(emot_df)
+    index = np.arange(n_groups)
+    width = 0.75 / len(categories)
+    
+    for idx, cat in enumerate(categories):
+        # NRC scores are typically ratios, express as percentages
+        vals = emot_df[cat].fillna(0).values * 100
+        rects = ax.bar(index + (idx - len(categories)/2 + 0.5)*width, vals, width,
+                       color=CHART_PALETTE[idx % len(CHART_PALETTE)], label=str(cat).upper())
+        
+    ax.set_title('Comparative Emotional Profiles (NRC Lexicon)', fontsize=10, fontweight='bold', pad=12)
+    ax.set_ylabel('Affect Frequency Intensity (%)', fontsize=8)
+    ax.set_xticks(index)
+    ax.set_xticklabels(emot_df['Emotion'], fontsize=8, rotation=25)
+    
+    for spine in ax.spines.values():
+        spine.set_visible(False)
+        
+    ax.yaxis.grid(True, linestyle=':', alpha=0.6, color='#cbd5e1')
+    ax.set_axisbelow(True)
+    ax.tick_params(left=False, bottom=False, labelsize=8, colors='#64748b')
+    ax.legend(loc='upper right', frameon=False, fontsize=8)
+    
+    plt.tight_layout()
+    plt.savefig(output_path, bbox_inches='tight', transparent=True)
+    plt.close()
+    return True
+
+def _plot_linguistic_readability(summary_df, categories, output_path):
+    """Plots a side-by-side comparison of readability scores."""
+    readability_metrics = [
+        'Flesch Reading Ease', 
+        'Flesch-Kincaid Grade', 
+        'Gunning Fog', 
+        'SMOG Index'
+    ]
+    read_df = summary_df[summary_df['Linguistic Feature'].isin(readability_metrics)].copy()
+    if read_df.empty:
+        return False
+        
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(6.2, 3.0), dpi=300, gridspec_kw={'width_ratios': [1, 2]})
+    
+    # Plot Ease (which is out of 100)
+    ease_data = read_df[read_df['Linguistic Feature'] == 'Flesch Reading Ease']
+    
+    # Plot Grade levels (which are typically 0 to 20 grade levels)
+    grade_data = read_df[read_df['Linguistic Feature'] != 'Flesch Reading Ease']
+    
+    # 1. Reading Ease Plot
+    width = 0.5 / len(categories)
+    if not ease_data.empty:
+        for idx, cat in enumerate(categories):
+            val = ease_data[cat].values[0]
+            ax1.bar(idx * width, val, width, color=CHART_PALETTE[idx % len(CHART_PALETTE)], label=str(cat).upper())
+            ax1.annotate(f"{val:.1f}", xy=(idx*width, val), xytext=(0, 3), 
+                         textcoords="offset points", ha='center', fontsize=7.5, color='#475569')
+        ax1.set_title('Flesch Reading Ease', fontsize=9, fontweight='bold', pad=8)
+        ax1.set_xticks([])
+        ax1.set_ylabel('Score (Higher = Easier)', fontsize=8)
+        ax1.set_ylim(0, 110)
+        
+    # 2. Grade Levels Plot
+    n_grades = len(grade_data)
+    index = np.arange(n_grades)
+    width = 0.75 / len(categories)
+    if n_grades > 0:
+        for idx, cat in enumerate(categories):
+            vals = grade_data[cat].values
+            ax2.bar(index + (idx - len(categories)/2 + 0.5)*width, vals, width, 
+                   color=CHART_PALETTE[idx % len(CHART_PALETTE)], label=str(cat).upper())
+            
+        ax2.set_title('Readability Grade Index', fontsize=9, fontweight='bold', pad=8)
+        ax2.set_xticks(index)
+        ax2.set_xticklabels(grade_data['Linguistic Feature'], fontsize=8)
+        ax2.set_ylabel('Grade Level', fontsize=8)
+        
+    for ax in [ax1, ax2]:
+        for spine in ax.spines.values():
+            spine.set_visible(False)
+        ax.yaxis.grid(True, linestyle=':', alpha=0.6, color='#cbd5e1')
+        ax.set_axisbelow(True)
+        ax.tick_params(left=False, bottom=False, labelsize=7.5, colors='#64748b')
+        
+    ax2.legend(loc='upper right', frameon=False, fontsize=7)
+    
+    plt.tight_layout()
+    plt.savefig(output_path, bbox_inches='tight', transparent=True)
+    plt.close()
+    return True
+
+# --- Main Report Generator Core ---
 
 def build_report(sheets_dict, output_file, source_name):
     doc = Document()
     now = pd.Timestamp.now()
-    total_sheets = len(sheets_dict)
-    total_rows = sum(len(df) for df in sheets_dict.values())
-    total_cols = sum(len(df.columns) for df in sheets_dict.values())
+    
+    # Determine if this is a linguistic report by checking the structure of the sheets
+    is_linguistic_report = False
+    summary_df = None
+    detailed_df = None
+    
+    if 'Summary Comparison' in sheets_dict and 'Detailed Scores' in sheets_dict:
+        is_linguistic_report = True
+        summary_df = sheets_dict['Summary Comparison']
+        detailed_df = sheets_dict['Detailed Scores']
 
+    # Page Margins & Header/Footer setup
     for section in doc.sections:
         section.top_margin = Inches(0.9)
-        section.bottom_margin = Inches(0.75)
+        section.bottom_margin = Inches(0.8)
         section.left_margin = Inches(0.8)
         section.right_margin = Inches(0.8)
         
         hp = section.header.paragraphs[0] if section.header.paragraphs else section.header.add_paragraph()
         hp.alignment = WD_ALIGN_PARAGRAPH.RIGHT
         hp.paragraph_format.space_after = Pt(0)
-        hr = hp.add_run(f"Data Analysis Report \u2502 {source_name}")
+        
+        doc_header_title = "Linguistic Feature Analysis Report" if is_linguistic_report else f"Data Analysis: {source_name}"
+        hr = hp.add_run(f"{doc_header_title} \u2502 Generated Report")
         hr.font.size = Pt(7.5)
         hr.font.color.rgb = MID
         hr.font.name = 'Segoe UI'
         
-        _add_page_number_footer(section, source_name, now)
+        _add_page_number_footer(section, doc_header_title, now)
 
+    # Styles Setup
     style = doc.styles['Normal']
     style.font.name = 'Segoe UI'
-    style.font.size = Pt(10)
+    style.font.size = Pt(9.5)
     style.font.color.rgb = DARK
     for h in ['Heading 1', 'Heading 2', 'Heading 3']:
         doc.styles[h].font.name = 'Segoe UI'
         doc.styles[h].font.color.rgb = NAVY
 
-    _add_cover_page(doc, source_name, total_sheets, total_rows, total_cols, now)
+    # --- Cover Page ---
+    if is_linguistic_report:
+        title = "Comparative Text Analysis"
+        subtitle = "Stylometric, Readability, Sentiment, and Emotional Profiling of Text Datasets"
+        categories = [c for c in summary_df.columns if c != 'Linguistic Feature']
+        sample_count = len(detailed_df)
+        
+        metadata = [
+            f"Source Analysis: {source_name}",
+            f"Generated On: {now.strftime('%d %B %Y at %H:%M')}",
+            f"Categories Evaluated: {', '.join([c.upper() for c in categories])}",
+            f"Total Paragraphs Analyzed: {sample_count}"
+        ]
+        _add_cover_page(doc, title, subtitle, source_name, metadata, now)
+    else:
+        total_sheets = len(sheets_dict)
+        total_rows = sum(len(df) for df in sheets_dict.values())
+        total_cols = sum(len(df.columns) for df in sheets_dict.values())
+        
+        title = "Executive Statistical Summary"
+        subtitle = "Automated Data Profiling and Business Analysis Report"
+        
+        metadata = [
+            f"Source Dataset: {source_name}",
+            f"Generated On: {now.strftime('%d %B %Y at %H:%M')}",
+            f"Total Worksheets: {total_sheets}",
+            f"Aggregate Observations: {total_rows:,}",
+            f"Aggregate Variables: {total_cols}"
+        ]
+        _add_cover_page(doc, title, subtitle, source_name, metadata, now)
 
     tmp = output_file.parent
     fig_counter = 1
     sec_counter = 1
     created_files = []
 
-    for sheet_name, df in sheets_dict.items():
-        _section_head(doc, sec_counter, f"Data Analysis: {sheet_name}" if total_sheets > 1 else "Data Analysis")
+    # --- Content Sections ---
+    if is_linguistic_report:
+        # A. SECTION 1: Executive Comparative Summary Table
+        _section_head(doc, sec_counter, "Executive Summary Comparison")
+        _body(doc, "This section presents the average linguistic values computed across all evaluated text categories. "
+                   "Stylometric features reflect sentence and word patterns, readability indices represent text difficulty, "
+                   "sentiment analysis displays polarity scores, and emotional scores measure the intensity of underlying feelings in the text.")
+        
+        _build_generic_table(doc, summary_df)
+        sec_counter += 1
+        _add_rule(doc, BORDER_CLR)
+        
+        # B. SECTION 2: Readability & Text Complexity Comparison
+        _section_head(doc, sec_counter, "Readability & Complexity Profile")
+        _body(doc, "Readability grade levels represent the years of education required to comprehend the text. "
+                   "Flesch Reading Ease is scored from 0-100 (higher score means easier reading), while other indices list grade equivalent benchmarks.")
+        
+        categories = [c for c in summary_df.columns if c != 'Linguistic Feature']
+        read_chart_path = tmp / f"_tmp_read_{now.value}.png"
+        if _plot_linguistic_readability(summary_df, categories, read_chart_path):
+            created_files.append(read_chart_path)
+            _add_figure(doc, read_chart_path, f"Figure {fig_counter} \u2013 Readability indices and Flesch Reading Ease scores.")
+            fig_counter += 1
+            
+        sec_counter += 1
+        _add_rule(doc, BORDER_CLR)
+        
+        # C. SECTION 3: Sentiment & Emotional Intensity Comparison
+        _section_head(doc, sec_counter, "Sentiment & Emotional Profiles")
+        _body(doc, "Affective content is measured using the NRC Emotion Lexicon. It calculates the frequency with which words "
+                   "associated with specific emotions (like trust, fear, joy) occur in the text samples relative to the total word counts.")
+        
+        emot_chart_path = tmp / f"_tmp_emot_{now.value}.png"
+        if _plot_linguistic_emotions(summary_df, categories, emot_chart_path):
+            created_files.append(emot_chart_path)
+            _add_figure(doc, emot_chart_path, f"Figure {fig_counter} \u2013 Intensity frequencies for standard emotions across categories.")
+            fig_counter += 1
+            
+        sec_counter += 1
+        _add_rule(doc, BORDER_CLR)
+        
+        # D. SECTION 4: Detailed Scores Preview
+        _section_head(doc, sec_counter, "Linguistic Dataset Samples")
+        _body(doc, "Below is a sample of individual text documents with their primary structural metrics. "
+                   "Review this preview to inspect specific texts and their corresponding Word Count, Lexical Diversity, and Reading Ease scores.")
+        
+        # Select key columns for preview
+        preview_cols = ['Category', 'Text Snippet', 'Word Count', 'Lexical Diversity', 'Flesch Reading Ease', 'Sentiment Compound']
+        preview_df = detailed_df[preview_cols].copy()
+        _build_generic_table(doc, preview_df, max_rows=15)
+        
+    else:
+        # Standard generic multi-sheet excel workbook builder
+        for sheet_name, df in sheets_dict.items():
+            _section_head(doc, sec_counter, f"Data Analysis: {sheet_name}" if len(sheets_dict) > 1 else "Data Analysis")
 
-        if df.empty or len(df.columns) == 0:
-            _body(doc, "This worksheet does not contain active rows or columns.")
-            if sec_counter < total_sheets:
-                _add_rule(doc, BORDER_CLR)
-            sec_counter += 1
-            continue
+            if df.empty or len(df.columns) == 0:
+                _body(doc, "This worksheet does not contain active rows or columns.")
+                if sec_counter < len(sheets_dict):
+                    _add_rule(doc, BORDER_CLR)
+                sec_counter += 1
+                continue
 
-        num_cols = [c for c in df.columns if pd.api.types.is_numeric_dtype(df[c]) and not pd.api.types.is_bool_dtype(df[c])]
-        text_cols = [c for c in df.columns if c not in num_cols]
-        label_col = text_cols[0] if text_cols else None
+            # Identify column types
+            num_cols = [c for c in df.columns if pd.api.types.is_numeric_dtype(df[c]) and not pd.api.types.is_bool_dtype(df[c])]
+            text_cols = [c for c in df.columns if c not in num_cols]
+            label_col = text_cols[0] if text_cols else None
 
-        _add_kpi_cards(doc, len(df), len(num_cols), len(text_cols))
+            # Add KPI overview
+            _add_kpi_cards(doc, len(df), len(num_cols), len(text_cols))
 
-        if len(num_cols) > 0:
-            stats = df[num_cols].describe()
-            _sub_head(doc, "Numerical Profile")
-            _build_stats_table(doc, stats)
+            # Numeric profiling
+            if len(num_cols) > 0:
+                stats = df[num_cols].describe()
+                _sub_head(doc, "Numerical Profile")
+                _build_generic_table(doc, stats)
 
-            chart_bar_path = tmp / f"_tmp_bar_{sec_counter}_{now.value}.png"
-            if _chart_bar_top_n(df, num_cols, label_col, chart_bar_path):
-                created_files.append(chart_bar_path)
-                _sub_head(doc, "Metrics Comparison")
-                _add_figure(doc, chart_bar_path,
-                            f"Figure {fig_counter} \u2013 Distribution comparison for primary numeric columns.")
-                fig_counter += 1
-
-            if len(num_cols) >= 2:
-                chart_dist_path = tmp / f"_tmp_dist_{sec_counter}_{now.value}.png"
-                if _chart_distribution(df, num_cols, chart_dist_path):
-                    created_files.append(chart_dist_path)
-                    _sub_head(doc, "Frequency Distributions")
-                    _add_figure(doc, chart_dist_path,
-                                f"Figure {fig_counter} \u2013 Histograms showing frequency distribution of key variables.")
+                # Charts
+                chart_bar_path = tmp / f"_tmp_bar_{sec_counter}_{now.value}.png"
+                if _chart_bar_top_n(df, num_cols, label_col, chart_bar_path):
+                    created_files.append(chart_bar_path)
+                    _sub_head(doc, "Metrics Comparison")
+                    _add_figure(doc, chart_bar_path,
+                                f"Figure {fig_counter} \u2013 Distribution comparison for primary numeric columns.")
                     fig_counter += 1
 
-        if len(text_cols) > 0:
-            text_stats = df[text_cols].astype(str).describe()
-            _sub_head(doc, "Categorical Attributes")
-            _build_text_stats_table(doc, text_stats)
+                if len(num_cols) >= 2:
+                    chart_dist_path = tmp / f"_tmp_dist_{sec_counter}_{now.value}.png"
+                    if _chart_distribution(df, num_cols, chart_dist_path):
+                        created_files.append(chart_dist_path)
+                        _sub_head(doc, "Frequency Distributions")
+                        _add_figure(doc, chart_dist_path,
+                                    f"Figure {fig_counter} \u2013 Histograms showing frequency distribution of key variables.")
+                        fig_counter += 1
 
-        if sec_counter < total_sheets:
-            _add_rule(doc, BORDER_CLR)
+            # Categorical profiling
+            if len(text_cols) > 0:
+                text_stats = df[text_cols].astype(str).describe()
+                _sub_head(doc, "Categorical Attributes")
+                _build_generic_table(doc, text_stats)
 
-        sec_counter += 1
+            if sec_counter < len(sheets_dict):
+                _add_rule(doc, BORDER_CLR)
 
+            sec_counter += 1
+
+    # Save and Cleanup
     doc.save(output_file)
 
     for f in created_files:
         try:
             if f.exists():
                 f.unlink()
-        except Exception:
-            pass
-
-
-def pick_file():
-    try:
-        import tkinter as tk
-        from tkinter import filedialog
-        root = tk.Tk()
-        root.withdraw()
-        root.attributes('-topmost', True)
-        fp = filedialog.askopenfilename(
-            title="Select an Excel file",
-            filetypes=[("Excel files", "*.xlsx *.xls"), ("All files", "*.*")]
-        )
-        root.destroy()
-        if not fp:
-            sys.exit("No file selected.")
-        return Path(fp)
-    except ImportError:
-        sys.exit("tkinter unavailable. Usage: python report_generator.py <input.xlsx>")
-
+        except Exception as e:
+            print(f"Warning: failed to remove temp chart file {f}: {e}")
 
 def main(inp, out=None):
     inp = Path(inp)
@@ -740,12 +845,12 @@ def main(inp, out=None):
         sys.exit(f'File not found: {inp}')
     out = Path(out) if out else inp.with_name(inp.stem + "_report.docx")
     source = inp.name
-    print(f"  Input : {inp}")
-    print(f"  Output: {out}\n")
-    sheets = read_excel(inp)
+    print(f"Reading data from: {inp}")
+    
+    # Read sheets
+    sheets = pd.read_excel(inp, engine="openpyxl", sheet_name=None)
     build_report(sheets, out, source)
-    print(f"\n  Done \u2014 report saved to: {out}")
-
+    print(f"Report compiled successfully: {out}")
 
 if __name__ == '__main__':
     if len(sys.argv) == 3:
@@ -753,5 +858,4 @@ if __name__ == '__main__':
     elif len(sys.argv) == 2:
         main(sys.argv[1])
     else:
-        print("No file specified \u2014 opening file picker...")
-        main(str(pick_file()))
+        print("Usage: python report_generator.py <input.xlsx> [output.docx]")

@@ -3,3 +3,6 @@ openpyxl>=3.1.5
 python-docx>=1.2.0
 matplotlib>=3.10.9
 numpy>=2.4.6
+textstat>=0.7.3
+nltk>=3.9.1
+nrclex>=3.0.0
